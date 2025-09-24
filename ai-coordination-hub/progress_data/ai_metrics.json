@@ -1,0 +1,50 @@
+{
+  "claude": {
+    "ai_name": "claude",
+    "tasks_completed": 2,
+    "tasks_in_progress": 0,
+    "tasks_pending": 0,
+    "total_hours_worked": 3.816666666666667e-07,
+    "average_task_completion_time": 1.9083333333333334e-07,
+    "success_rate": 100.0,
+    "specialization_score": 0.0,
+    "collaboration_score": 0.0,
+    "last_active": "2025-09-23T20:22:30.405873"
+  },
+  "openai": {
+    "ai_name": "openai",
+    "tasks_completed": 0,
+    "tasks_in_progress": 0,
+    "tasks_pending": 0,
+    "total_hours_worked": 0.0,
+    "average_task_completion_time": 0.0,
+    "success_rate": 100.0,
+    "specialization_score": 0.0,
+    "collaboration_score": 0.0,
+    "last_active": null
+  },
+  "gemini": {
+    "ai_name": "gemini",
+    "tasks_completed": 0,
+    "tasks_in_progress": 0,
+    "tasks_pending": 0,
+    "total_hours_worked": 0.0,
+    "average_task_completion_time": 0.0,
+    "success_rate": 100.0,
+    "specialization_score": 0.0,
+    "collaboration_score": 0.0,
+    "last_active": null
+  },
+  "grok": {
+    "ai_name": "grok",
+    "tasks_completed": 0,
+    "tasks_in_progress": 0,
+    "tasks_pending": 0,
+    "total_hours_worked": 0.0,
+    "average_task_completion_time": 0.0,
+    "success_rate": 100.0,
+    "specialization_score": 0.0,
+    "collaboration_score": 0.0,
+    "last_active": null
+  }
+}

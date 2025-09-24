@@ -1,0 +1,17 @@
+anthropic
+openai
+psycopg2-binary
+sqlalchemy
+fastapi
+uvicorn
+streamlit
+speechrecognition
+# pyaudio  # Will install separately with system deps
+pandas
+numpy
+python-dotenv
+requests
+pydantic
+transformers  # For future local AI models
+torch        # For local AI inference
+accelerate   # For GPU acceleration
