@@ -12,12 +12,16 @@ from datetime import datetime
 import os
 from dotenv import load_dotenv
 
+# Load environment variables
+load_dotenv()
+
 # Import our AI coordination modules
 from ai_providers import MultiAICoordinator
 from task_analyzer import TaskAnalyzer
 from context_manager import ProjectContextManager
 from progress_tracker import ProgressTracker
 from github_integration import GitHubIntegration
+from file_manager import AIFileManager
 
 # Load environment variables
 load_dotenv()
@@ -37,6 +41,7 @@ class JarvisAIHub:
         self.context_manager = ProjectContextManager()
         self.progress_tracker = ProgressTracker()
         self.github_integration = GitHubIntegration()
+        self.file_manager = AIFileManager()
 
     def render_main_interface(self):
         """Render the main AI coordination interface"""
@@ -78,41 +83,62 @@ class JarvisAIHub:
     def render_ai_status_bar(self):
         """Show current status of all AIs"""
         st.markdown("---")
-        st.subheader("📊 AI Team Status")
+
+        # Add refresh button
+        col_header, col_refresh = st.columns([3, 1])
+        with col_header:
+            st.subheader("📊 AI Team Status")
+        with col_refresh:
+            if st.button("🔄 Refresh Status"):
+                # Force refresh by clearing cache
+                st.cache_data.clear()
+                st.rerun()
+
+        # Get real AI status
+        ai_status = self.ai_coordinator.get_ai_status()
 
         col1, col2, col3, col4 = st.columns(4)
 
         with col1:
+            claude_info = ai_status.get("claude", {})
             st.metric(
                 label="🏗️ Claude",
-                value="Active",
-                delta="3 tasks",
+                value="Active" if claude_info.get("available", False) else "Inactive",
+                delta="Architecture & Backend",
                 help="System Architecture & Backend Development"
             )
 
         with col2:
+            gemini_info = ai_status.get("gemini", {})
             st.metric(
-                label="📊 Gemini",
-                value="Available",
-                delta="1 task",
+                label="🎨 Gemini",
+                value="Active" if gemini_info.get("available", False) else "Inactive",
+                delta="UI & Design",
                 help="UI Design & Data Analysis"
             )
 
         with col3:
+            openai_info = ai_status.get("openai", {})
+            openai_status = "Busy" if openai_info.get("available", False) else "Inactive"
             st.metric(
-                label="🧠 OpenAI",
-                value="Busy",
-                delta="4 tasks",
+                label="🚀 OpenAI",
+                value=openai_status,
+                delta="API Development",
                 help="API Development & Implementation"
             )
 
         with col4:
+            grok_info = ai_status.get("grok", {})
             st.metric(
                 label="⚡ Grok",
-                value="Available",
-                delta="2 tasks",
+                value="Active" if grok_info.get("available", False) else "Inactive",
+                delta="Mobile & Voice",
                 help="Mobile Innovation & Prototyping"
             )
+
+        # Debug info (expandable)
+        with st.expander("🔍 Debug AI Status"):
+            st.json(ai_status)
 
     def render_task_interface(self):
         """Main task assignment interface"""
@@ -168,7 +194,15 @@ class JarvisAIHub:
 
                     # Show files created
                     if result.get('files_created'):
-                        st.success(f"📁 Files created: {', '.join(result['files_created'])}")
+                        st.success(f"📁 Files created: {len(result['files_created'])}")
+                        for file_path in result['files_created']:
+                            st.caption(f"   • {file_path}")
+
+                    # Show file creation errors
+                    if result.get('file_errors'):
+                        st.error(f"⚠️ File creation errors:")
+                        for error in result['file_errors']:
+                            st.caption(f"   • {error}")
             else:
                 st.error("Please describe the task you need completed.")
 
@@ -227,14 +261,22 @@ class JarvisAIHub:
                 priority=priority
             )
 
+            # Process AI response to create actual files
+            created_files, file_errors = self.file_manager.save_ai_files(
+                ai_response.content,
+                ai_response.ai_provider
+            )
+
             # Convert AIResponse to dictionary for UI
             result = {
                 'response': ai_response.content,
                 'ai_provider': ai_response.ai_provider,
                 'follow_up_tasks': ai_response.follow_up_tasks,
-                'files_created': ai_response.files_created,
+                'files_created': created_files,  # Real files created
+                'files_modified': created_files,  # For backward compatibility
                 'execution_time': ai_response.execution_time,
-                'tokens_used': ai_response.tokens_used
+                'tokens_used': ai_response.tokens_used,
+                'file_errors': file_errors
             }
 
             # Update project context (pass the AIResponse object)
@@ -322,16 +364,65 @@ class JarvisAIHub:
         """Show project files and AI contributions"""
         st.subheader("📁 Project Files & AI Contributions")
 
-        # Mock file structure - replace with real file tracking
-        files = [
-            {"File": "shared-library/core/jarvis_core.py", "AI": "Claude", "Lines": "2,500", "Status": "✅"},
-            {"File": "mobile-app/ui/dashboard.xml", "AI": "Gemini", "Lines": "800", "Status": "🔄"},
-            {"File": "local-server/api/routes.py", "AI": "OpenAI", "Lines": "1,200", "Status": "✅"},
-            {"File": "mobile-app/voice/commands.kt", "AI": "Grok", "Lines": "600", "Status": "🔄"},
-        ]
+        # Get real project files
+        file_stats = self.file_manager.get_ai_file_stats()
 
-        df = pd.DataFrame(files)
-        st.dataframe(df, use_container_width=True)
+        # Summary metrics
+        col1, col2, col3, col4 = st.columns(4)
+        with col1:
+            st.metric("Total Files", file_stats["total_files"])
+        with col2:
+            st.metric("Python Files", file_stats["by_type"].get(".py", 0))
+        with col3:
+            st.metric("SQL Files", file_stats["by_type"].get(".sql", 0))
+        with col4:
+            st.metric("Documentation", file_stats["by_type"].get(".md", 0))
+
+        # Files by category
+        st.markdown("### 📂 Files by Category")
+        for category, count in file_stats["by_category"].items():
+            if count > 0:
+                with st.expander(f"{category.title().replace('-', ' ')} ({count} files)"):
+                    # Get files for this category
+                    project_files = self.file_manager.get_project_files()
+                    category_files = project_files.get(category, [])
+
+                    if category_files:
+                        # Convert to DataFrame
+                        df_data = []
+                        for file_info in category_files[:20]:  # Limit to 20 files per category
+                            df_data.append({
+                                "File": file_info["name"],
+                                "Path": file_info["path"],
+                                "Size": f"{file_info['size']} bytes",
+                                "Modified": file_info["modified"],
+                                "Type": file_info["extension"]
+                            })
+
+                        if df_data:
+                            df = pd.DataFrame(df_data)
+                            st.dataframe(df, use_container_width=True)
+                    else:
+                        st.info("No files in this category yet")
+
+        # Recent files
+        if file_stats["recent_files"]:
+            st.markdown("### 🕒 Recently Modified Files")
+            recent_data = []
+            for file_info in file_stats["recent_files"][:10]:
+                recent_data.append({
+                    "File": file_info["name"],
+                    "Category": file_info["category"].replace('-', ' ').title(),
+                    "Modified": file_info["modified"],
+                    "Size": f"{file_info['size']} bytes"
+                })
+
+            df_recent = pd.DataFrame(recent_data)
+            st.dataframe(df_recent, use_container_width=True)
+
+        # Refresh button
+        if st.button("🔄 Refresh File Browser"):
+            st.rerun()
 
     def render_github_status(self):
         """Show GitHub integration status and controls"""

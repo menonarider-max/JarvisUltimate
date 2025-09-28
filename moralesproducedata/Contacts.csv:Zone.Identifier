@@ -1,0 +1,4 @@
+[ZoneTransfer]
+ZoneId=3
+ReferrerUrl=https://books.zoho.com/app/888734872
+HostUrl=https://books.zoho.com/api/v3/export?entity=contact&accept=csv&async=false&status=all&can_export_pii_fields=false&decimal_format=.&x-zb-source=zbclient&organization_id=888734872&frameorigin=https%3A%2F%2Fbooks.zoho.com
